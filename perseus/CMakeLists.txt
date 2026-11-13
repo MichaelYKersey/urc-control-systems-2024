@@ -19,7 +19,12 @@ project(demos LANGUAGES CXX)
 libhal_build_demos(
   DEMOS
     application
+    bldc_demo
     can_messaging_demo
+    h_bridge_demo
+    homing_switch_demo
+    pan_demo
+    ramp_power_demo
     switches_demo
 
 

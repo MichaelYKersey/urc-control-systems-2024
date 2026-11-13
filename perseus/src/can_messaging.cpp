@@ -77,9 +77,12 @@ float can_perseus::float_setter(action p_act, hal::can_message const& p_message)
   if (p_act == action::set_power) {
     std::array<hal::byte, 2> to_set_array = { p_message.payload[2],
                                               p_message.payload[3] };
-    hal::i16 number = can_util::byte_array_to_int16_big_endian(to_set_array);
-    set_value = can_util::fixed_to_floating_point_16(
-      number, static_cast<hal::i16>(p_message.payload[1]));
+    set_value = static_cast<float>(
+                  can_util::byte_array_to_int16_big_endian(to_set_array)) /
+                100;
+    if (p_message.payload[1] == 0xFF) {
+      set_value *= -1;
+    }
   } else {
     std::array<hal::byte, 4> to_set_array = { p_message.payload[2],
                                               p_message.payload[3],
@@ -93,7 +96,7 @@ float can_perseus::float_setter(action p_act, hal::can_message const& p_message)
   return set_value;
 }
 // helper function for setting pid settings
-bldc_perseus::PID_settings can_perseus::pid_settings_setter(
+bldc_perseus::pid_settings can_perseus::pid_settings_setter(
   hal::can_message const& p_message)
 {
   std::array<float, 3> k_values;
@@ -106,7 +109,7 @@ bldc_perseus::PID_settings can_perseus::pid_settings_setter(
       number_from_array, static_cast<hal::i16>(p_message.payload[1]));
     k_values[i - 1] = set_value;
   }
-  bldc_perseus::PID_settings settings = { .kp = k_values[0],
+  bldc_perseus::pid_settings settings = { .kp = k_values[0],
                                           .ki = k_values[1],
                                           .kd = k_values[2] };
   return settings;
@@ -117,11 +120,10 @@ hal::can_message can_perseus::float_getter(action p_act,
                                            hal::i16 p_exponent)
 {
   if (p_act == action::read_power) {
-    hal::i16 fixed_pt =
-      can_util::floating_to_fixed_point_16(p_read_value, p_exponent);
+    hal::i16 fixed_pt = p_read_value * 100;
     hal::byte dir = 0x00;
     if (fixed_pt < 0) {
-      dir = static_cast<hal::byte>(-1);
+      dir = 0xFF;
     } else {
       dir = 0x01;
     }
@@ -151,7 +153,7 @@ hal::can_message can_perseus::float_getter(action p_act,
 // helper function for reading pid settings
 hal::can_message can_perseus::pid_settings_getter(
   action p_act,
-  bldc_perseus::PID_settings p_settings)
+  bldc_perseus::pid_settings p_settings)
 {
   hal::i16 exponent = 14;
   hal::i16 kp = can_util::floating_to_fixed_point_16(p_settings.kp, exponent);
@@ -184,20 +186,16 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
       break;
     }
     case action::heartbeat: {
-      p_bldc.set_active_action(static_cast<uint32_t>(action::heartbeat));
       break;
     }
     case action::homing: {
-      p_bldc.set_active_action(static_cast<uint32_t>(action::homing));
       break;
     }
     // setters
     case action::set_position_target: {
       float target_position = float_setter(current_action, p_message);
-      p_bldc.set_target_position(target_position);
+      p_bldc.start_position_pid(target_position);
       hal::print<64>(*console, "Target = %f\n", target_position);
-      p_bldc.set_active_action(
-        static_cast<uint32_t>(action::set_position_target));
       // get previous joint's target position
       if (m_prev_servo_addr != 0) {
         auto request = hal::can_message{
@@ -214,40 +212,32 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     }
     case action::set_position_reading: {
       float reading_position = float_setter(current_action, p_message);
-      float new_angle_offset = p_bldc.get_actual_position() - reading_position +
-                               p_bldc.get_angle_offset();
-      p_bldc.set_angle_offset(new_angle_offset);
+
+      float new_angle_offset = p_bldc.get_actual_position() - reading_position;
+      p_bldc.set_angle_offset_from_wake(p_bldc.get_angle_offset_from_wake() -
+                                        new_angle_offset);
       hal::print<64>(*console, "reading = %f\n", reading_position);
-      p_bldc.set_active_action(
-        static_cast<uint32_t>(action::set_position_reading));
       break;
     }
     case action::set_velocity_target: {
       float target_velocity = float_setter(current_action, p_message);
-      p_bldc.set_target_position(target_velocity);
+      p_bldc.start_velocity_pid(target_velocity);
       hal::print<64>(*console, "Target = %f\n", target_velocity);
-      p_bldc.set_active_action(
-        static_cast<uint32_t>(action::set_velocity_target));
       break;
     }
     case action::set_power: {
       float power = float_setter(current_action, p_message);
       p_bldc.set_power(power);
-      p_bldc.set_active_action(static_cast<uint32_t>(action::set_power));
       break;
     }
     case action::set_pid_position_config: {
-      bldc_perseus::PID_settings settings = pid_settings_setter(p_message);
+      bldc_perseus::pid_settings settings = pid_settings_setter(p_message);
       p_bldc.update_pid_position(settings);
-      p_bldc.set_active_action(
-        static_cast<uint32_t>(action::set_pid_position_config));
       break;
     }
     case action::set_pid_velocity_config: {
-      bldc_perseus::PID_settings settings = pid_settings_setter(p_message);
+      bldc_perseus::pid_settings settings = pid_settings_setter(p_message);
       p_bldc.update_pid_position(settings);
-      p_bldc.set_active_action(
-        static_cast<uint32_t>(action::set_pid_velocity_config));
       break;
     }
     // readers
@@ -267,22 +257,22 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
       break;
     }
     case action::read_velocity_reading: {
-      float read_value = position_to_rotations(p_bldc.get_reading_velocity());
+      float read_value = position_to_rotations(p_bldc.get_velocity_reading());
       response = float_getter(current_action, read_value, 14);
       break;
     }
     case action::read_power: {
       float read_value = p_bldc.get_power();
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, 0);
       break;
     }
     case action::read_pid_position_config: {
-      bldc_perseus::PID_settings settings = p_bldc.get_pid_settings();
+      bldc_perseus::pid_settings settings = p_bldc.get_position_pid_settings();
       response = pid_settings_getter(current_action, settings);
       break;
     }
     case action::read_pid_velocity_config: {
-      bldc_perseus::PID_settings settings = p_bldc.get_pid_settings();
+      bldc_perseus::pid_settings settings = p_bldc.get_position_pid_settings();
       response = pid_settings_getter(current_action, settings);
       break;
     }

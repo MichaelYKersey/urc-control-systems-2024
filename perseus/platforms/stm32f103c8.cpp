@@ -28,6 +28,7 @@
 #include <libhal-util/can.hpp>
 #include <libhal-util/serial.hpp>
 #include <libhal/can.hpp>
+#include <libhal/input_pin.hpp>
 #include <libhal/output_pin.hpp>
 #include <libhal/pointers.hpp>
 #include <libhal/pwm.hpp>
@@ -223,6 +224,17 @@ hal::v5::strong_ptr<hal::rotation_sensor> encoder()
   return encoder_ptr;
 }
 
+static hal::v5::optional_ptr<hal::input_pin> homing_pin_ptr;
+hal::v5::strong_ptr<hal::input_pin> homing_pin()
+{
+  if (not homing_pin_ptr) {
+    auto homing_pin = gpio_b().acquire_input_pin(15);
+    homing_pin_ptr = hal::v5::make_strong_ptr<decltype(homing_pin)>(
+      driver_allocator(), std::move(homing_pin));
+  }
+  return homing_pin_ptr;
+}
+
 // all the pins for the switches at the bottom of the pcb
 static hal::v5::optional_ptr<hal::input_pin> switch_g1_ptr;
 hal::v5::strong_ptr<hal::input_pin> switch_g1()
@@ -302,13 +314,9 @@ hal::v5::strong_ptr<sjsu::drivers::h_bridge> h_bridge()
     auto a_low = resources::pwm0_a8();
     auto b_low = resources::rx1_a3();
     // auto c_low = resources::tx1_a2();
-    hal::print(*console_ptr, "Acquired h-bridge low pins\n");
     auto a_high = resources::pwm_channel_0();
     auto b_high = resources::pwm_channel_1();
     // auto c_high = resources::pwm_channel_2();
-    hal::print(*console_ptr, "Acquired h-bridge high pins\n");
-    // auto h_bridge = sjsu::drivers::h_bridge({ a_high, a_low }, { b_high,
-    // b_low });
     auto h_bridge =
       sjsu::drivers::h_bridge({ .p_high = a_high, .p_low = a_low },
                               { .p_high = b_high, .p_low = b_low });
@@ -316,19 +324,6 @@ hal::v5::strong_ptr<sjsu::drivers::h_bridge> h_bridge()
       resources::driver_allocator(), std::move(h_bridge));
   }
   return h_bridge_ptr;
-}
-
-static hal::v5::optional_ptr<sjsu::perseus::bldc_perseus> servo_ptr;
-hal::v5::strong_ptr<sjsu::perseus::bldc_perseus> servo()
-{
-  if (not servo_ptr) {
-    auto h_bridge = resources::h_bridge();
-    auto encoder = resources::encoder();
-    auto servo = sjsu::perseus::bldc_perseus(h_bridge, encoder);
-    servo_ptr = hal::v5::make_strong_ptr<decltype(servo)>(
-      resources::driver_allocator(), std::move(servo));
-  }
-  return servo_ptr;
 }
 
 static hal::v5::optional_ptr<hal::stm32f1::can_peripheral_manager_v2>
@@ -342,7 +337,7 @@ void initialize_can()
         driver_allocator(),
         32,
         driver_allocator(),
-        100'000,
+        1'000'000,
         *clock_ref,
         std::chrono::milliseconds(1),
         hal::stm32f1::can_pins::pb9_pb8);

@@ -41,8 +41,7 @@ void application()
     if (count == 0) {
       if (send) {
         hal::print(*console, "s");
-        motor->feedback_request(
-          hal::actuator::rmd_mc_x_v2::read::multi_turns_angle);
+        motor->stop();
       } else {
         hal::print(*console, "r");
       }

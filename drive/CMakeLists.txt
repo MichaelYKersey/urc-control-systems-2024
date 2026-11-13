@@ -7,10 +7,11 @@ libhal_build_demos(
 
 DEMOS
     application
-    # can_stability_test
+    can_stability_test
     chassis_vel_demo
     iterate_state
-    # poll_motor_connections
+    poll_motor_connections
+    prop_motor_id_scan
     prop_motor_test
     sequential_homing_demo
     serial_command_demo

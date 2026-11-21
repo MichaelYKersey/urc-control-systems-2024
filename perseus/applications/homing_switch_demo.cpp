@@ -1,7 +1,7 @@
-#include <bldc_servo.hpp>
 #include <libhal-util/serial.hpp>
 #include <libhal-util/steady_clock.hpp>
 #include <libhal/units.hpp>
+
 #include <resource_list.hpp>
 
 using namespace std::chrono_literals;
@@ -14,9 +14,9 @@ void application()
 
   auto homing_limitswitch = resources::homing_pin();
 
-  bool state = !homing_limitswitch->level();
+  bool state = homing_limitswitch->level();
   while (true) {
-    bool new_state = homing_limitswitch->level(); 
+    bool new_state = homing_limitswitch->level();
     if (state != new_state) {
       state = new_state;
       hal::delay(*clock, 100ms);
@@ -24,9 +24,9 @@ void application()
       continue;
     }
     if (state) {
-      hal::print(*console, "pressed\n");
+      hal::print(*console, "high\n");
     } else {
-      hal::print(*console, "not pressed\n");
+      hal::print(*console, "low\n");
     }
   }
 }

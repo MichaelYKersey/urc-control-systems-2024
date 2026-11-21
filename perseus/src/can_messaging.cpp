@@ -1,6 +1,5 @@
 #include <array>
 #include <cmath>
-#include <cstdint>
 #include <libhal-util/can.hpp>
 #include <libhal-util/serial.hpp>
 #include <libhal-util/steady_clock.hpp>
@@ -189,6 +188,7 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
       break;
     }
     case action::homing: {
+      p_bldc.start_home_encoder();
       break;
     }
     // setters
@@ -276,6 +276,11 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
       response = pid_settings_getter(current_action, settings);
       break;
     }
+    case action::read_active_mode: {
+      response.length = 2;
+      response.payload[1] = static_cast<hal::byte>(p_bldc.get_active_mode());
+      break;
+    }
     case action::prev_joint_actual_position: {
       float read_value = position_to_rotations(p_bldc.get_actual_position());
       response = float_getter(current_action, read_value, 14);
@@ -305,6 +310,10 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
   drivers::can_util::print_can_message(*console, response);
   hal::print<64>(*console, "finished transmission\n");
 }
+
+// TODO add function for updating MC on finished status
+// should be sent when homed or when within acceptable range for position
+// "stagnant" status?
 
 std::optional<hal::can_message> can_perseus::check_for_individual_message()
 {

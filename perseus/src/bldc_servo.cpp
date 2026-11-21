@@ -72,7 +72,9 @@ float bldc_perseus::get_power()
 
 void bldc_perseus::set_h_bridge_power(float p_power)
 {
-  m_active_power = p_power;
+  m_active_power = std::clamp(p_power,
+                               m_physical_servo_values.low_clamped_value,
+                               m_physical_servo_values.high_clamped_value);
   m_h_bridge->power(m_active_power);
 }
 void bldc_perseus::set_power(float p_power)
@@ -83,7 +85,7 @@ void bldc_perseus::set_power(float p_power)
 
 void bldc_perseus::stop()
 {
-  set_power(0.0f);
+  set_h_bridge_power(0.0f);
 }
 
 void bldc_perseus::update_pid_position(pid_settings p_settings)
@@ -103,15 +105,17 @@ void bldc_perseus::start_home_encoder()
 
 void bldc_perseus::home_encoder_periodic()
 {
-  auto console = resources::console();
   // only spin track, shoulder, elbow
   // bc unknown how to deal with wrist, end-effector
-  set_power(m_physical_servo_values.homing_power);
-  if (m_homing_pin->level() == true) {
+  set_h_bridge_power(m_physical_servo_values.homing_power);
+  // high = not pressed, low = pressed
+  if (m_homing_pin->level() ==
+      m_physical_servo_values.homing_switch_pressed_high) {
     return;
   }
   set_angle_offset_from_wake(read_angle() * -1);
-  set_power(0.0f);
+  set_h_bridge_power(0.0f);
+  m_active_mode = mode::stagnant;
 }
 
 hal::degrees bldc_perseus::read_angle()
@@ -135,21 +139,16 @@ void bldc_perseus::velocity_pid_periodic()
   float d_term = m_velocity_pid_settings.kd * derivative;
   m_pid_prev_velocity_values.last_error = error;
   m_pid_prev_velocity_values.prev_timestamp = curr_time;
-  float pid_sum = p_term + i_term + d_term;
-  float projected_power =
-    std::clamp(pid_sum,
-               m_physical_servo_values.low_clamped_value,
-               m_physical_servo_values.high_clamped_value);
+  float projected_power = p_term + i_term + d_term;
+  set_h_bridge_power(projected_power);
   hal::print<128>(
     *console,
-    "Target: %f, Velocity: %f, Error: %f, pid: %f, projected: %f\n",
+    "Target: %f, Velocity: %f, Error: %f, projected: %f, clamped power: %f\n",
     m_target.velocity,
     get_velocity_reading(),
     error,
-    pid_sum,
-    projected_power);
-  m_active_power = projected_power;
-  m_h_bridge->power(m_active_power);
+    projected_power,
+    get_power());
 }
 
 // position
@@ -174,22 +173,17 @@ void bldc_perseus::position_pid_periodic()
   float feedforward = bldc_perseus::position_feedforward();
   // apply
   float projected_power = pid_sum + feedforward;
-  projected_power = std::clamp(projected_power,
-                               m_physical_servo_values.low_clamped_value,
-                               m_physical_servo_values.high_clamped_value);
+  set_h_bridge_power(projected_power);
   hal::print<128>(
     *console,
-    "Target: %f, Position: %f, Error: %f, pid: %f, projected: %f\n",
+    "Target: %f, Position: %f, Error: %f, projected: %f, clamped power: %f\n",
     m_target.position,
     get_actual_position(),
     error,
-    pid_sum,
-    projected_power);
-  m_active_power = projected_power;
-  m_h_bridge->power(m_active_power);
+    projected_power,
+    get_power());
 }
 
-// use actual position here once can be communicated/calculated via can
 float bldc_perseus::position_feedforward()
 {
   return std::sin(static_cast<float>(std::numbers::pi / 180) *
@@ -207,14 +201,14 @@ float bldc_perseus::get_prev_joint_position()
   return m_prev_joint_position;
 }
 
-void bldc_perseus::set_angle_offset_from_gravity(hal::degrees p_angle_offset)
+void bldc_perseus::set_homing_limitswitch_position(hal::degrees p_angle_offset)
 {
-  m_physical_servo_values.angle_offset_from_gravity = p_angle_offset;
+  m_physical_servo_values.homing_limitswitch_position = p_angle_offset;
 }
 
-float bldc_perseus::get_angle_offset_from_gravity()
+float bldc_perseus::get_homing_limitswitch_position()
 {
-  return m_physical_servo_values.angle_offset_from_gravity;
+  return m_physical_servo_values.homing_limitswitch_position;
 }
 
 void bldc_perseus::set_angle_offset_from_wake(hal::degrees p_angle_offset)
@@ -229,7 +223,7 @@ float bldc_perseus::get_angle_offset_from_wake()
 
 float bldc_perseus::get_actual_position()
 {
-  return read_angle() + m_physical_servo_values.angle_offset_from_gravity +
+  return read_angle() + m_physical_servo_values.homing_limitswitch_position +
          m_physical_servo_values.angle_offset_from_wake + m_prev_joint_position;
 }
 
@@ -263,6 +257,7 @@ void bldc_perseus::periodic()
       break;
   }
 }
+
 bldc_perseus::mode bldc_perseus::get_active_mode()
 {
   return m_active_mode;

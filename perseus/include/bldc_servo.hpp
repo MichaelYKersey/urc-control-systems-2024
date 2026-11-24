@@ -8,6 +8,7 @@
 #include <libhal/units.hpp>
 
 #include <h_bridge.hpp>
+#include <control_util.hpp>
 
 using sec = float;
 
@@ -75,6 +76,7 @@ public:
     float homing_switch_pressed_high = false;
     // motor spins clockwise when positive power applied
     bool clockwise_positive = false;
+    float power_slew_rate = std::numeric_limits<float>::infinity();
   };
 
   bldc_perseus(hal::v5::strong_ptr<sjsu::drivers::h_bridge> p_hbridge,
@@ -245,6 +247,7 @@ private:
   float m_prev_joint_position;
   float m_active_power;
   mode m_active_mode = mode::stagnant;
+  drivers::control_util::slew_rate_limiter m_slew_rate_limiter;
 };
 
 }  // namespace sjsu::perseus

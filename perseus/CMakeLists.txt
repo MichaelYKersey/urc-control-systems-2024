@@ -35,6 +35,7 @@ libhal_build_demos(
 
 SOURCES
     ../drivers/src/h_bridge.cpp
+    ../drivers/src/control_util.cpp
     ../drivers/src/serial_commands.cpp
     src/bldc_servo.cpp
     src/can_messaging.cpp

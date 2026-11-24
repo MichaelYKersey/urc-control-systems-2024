@@ -5,6 +5,7 @@
 #include <libhal/pointers.hpp>
 #include <libhal/steady_clock.hpp>
 #include <libhal/units.hpp>
+#include <limits>
 #include <sys/types.h>
 
 #include <resource_list.hpp>
@@ -23,6 +24,7 @@ bldc_perseus::bldc_perseus(
   , m_encoder(p_encoder)
   , m_clock(p_clock)
   , m_homing_pin(p_homing_pin)
+  , m_slew_rate_limiter(p_clock, std::numeric_limits<float>::infinity())
 {
 }
 
@@ -72,9 +74,10 @@ float bldc_perseus::get_power()
 
 void bldc_perseus::set_h_bridge_power(float p_power)
 {
-  m_active_power = std::clamp(p_power,
-                               m_physical_servo_values.low_clamped_value,
-                               m_physical_servo_values.high_clamped_value);
+  float target_power = std::clamp(p_power,
+                                  m_physical_servo_values.low_clamped_value,
+                                  m_physical_servo_values.high_clamped_value);
+  m_active_power = m_slew_rate_limiter.update(target_power);
   m_h_bridge->power(m_active_power);
 }
 void bldc_perseus::set_power(float p_power)
@@ -231,6 +234,7 @@ void bldc_perseus::set_physical_servo_values(
   physical_servo_values p_physical_servo_values)
 {
   m_physical_servo_values = p_physical_servo_values;
+  m_slew_rate_limiter.set_slew_rate(m_physical_servo_values.power_slew_rate);
 }
 
 bldc_perseus::physical_servo_values bldc_perseus::get_physical_servo_values()

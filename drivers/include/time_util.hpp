@@ -17,4 +17,8 @@ constexpr hal::time_duration get_clock_time(hal::steady_clock& p_clock)
     sec_to_hal_time_duration(1.0 / p_clock.frequency());
   return period * p_clock.uptime();
 }
+constexpr float get_clock_time_sec(hal::steady_clock& p_clock)
+{
+  return p_clock.uptime() / p_clock.frequency();
+}
 }  // namespace sjsu::drivers::time_util

@@ -40,6 +40,7 @@ void application()
     };
     can_transceiver->send(msg);
     print_received_messages(*can, *console, current_pos);
+    hal::delay(*clock, 1ms);
   }
   while (true) {
     print_received_messages(*can, *console, current_pos);

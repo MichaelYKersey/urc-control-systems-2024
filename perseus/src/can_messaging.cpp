@@ -1,4 +1,5 @@
 #include <array>
+#include <can_commands.hpp>
 #include <cmath>
 #include <libhal-util/can.hpp>
 #include <libhal-util/serial.hpp>
@@ -7,6 +8,7 @@
 #include <libhal/pointers.hpp>
 #include <libhal/units.hpp>
 #include <optional>
+
 
 #include <can_util.hpp>
 #include <resource_list.hpp>
@@ -280,6 +282,12 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     case action::read_active_mode: {
       response.length = 2;
       response.payload[1] = static_cast<hal::byte>(p_bldc.get_active_mode());
+      break;
+    }
+    case action::read_homing_status: {
+      response.length = 2;
+      response.payload[1] =
+        p_bldc.get_active_mode() == bldc_perseus::mode::homing;
       break;
     }
     case action::prev_joint_actual_position: {

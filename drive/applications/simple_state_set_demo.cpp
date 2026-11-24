@@ -1,4 +1,5 @@
 #include <array>
+#include <cstddef>
 #include <drivetrain_math.hpp>
 #include <libhal-exceptions/control.hpp>
 #include <libhal-util/serial.hpp>
@@ -15,12 +16,12 @@ void application()
   auto clock = resources::clock();
   auto console = resources::console();
   try {
-    auto swerve_modules_ptr = resources::swerve_modules();
-    auto& swerve_modules = *swerve_modules_ptr;
-    // std::array swerve_modules = {resources::front_left_swerve_module()};
+    // auto swerve_modules_ptr = resources::swerve_modules();
+    // auto& swerve_modules = *swerve_modules_ptr;
+    std::array swerve_modules = {resources::front_left_swerve_module()};
     hal::print(*console, "modules defined\n");
     hal::print(*console, "starting homing!\n");
-    for (uint8_t i = 0; i < swerve_modules.size(); i++) {
+    for (size_t i = 0; i < swerve_modules.size(); i++) {
       try {
         swerve_modules.at(i)->hard_home();
         hal::print<64>(*console, "Homed wheel: %d\n", i);
@@ -29,8 +30,8 @@ void application()
         throw;
       }
     }
-    for (uint8_t i = 0; i < swerve_modules.size(); i++) {
-      swerve_modules.at(i)->set_target_state(swerve_module_state(0, 0));
+    for (auto& m: swerve_modules) {
+      m->set_target_state(swerve_module_state(0, 0));
     }
     hal::delay(*clock, 2s);
     hal::print(*console, "loop starting!\n");
@@ -42,8 +43,8 @@ void application()
     };
     while (true) {
       for (auto const& sm : module_states) {
-        for (uint8_t i = 0; i < swerve_modules.size(); i++) {
-          swerve_modules.at(i)->set_target_state(sm);
+        for (auto& m : swerve_modules) {
+          m->set_target_state(sm);
         }
         hal::print<128>(
           *console, "(%f,%f)\n", sm.steer_angle, sm.propulsion_velocity);

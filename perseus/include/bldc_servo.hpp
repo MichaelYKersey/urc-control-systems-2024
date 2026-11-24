@@ -65,6 +65,7 @@ public:
     // offset of homed angle from ground (where limit switch should hit)
     hal::degrees homing_limitswitch_position = 0.0;
     // offset from wake-up zero (so homed angle is zero)
+    // TODO: move out of settings
     hal::degrees angle_offset_from_wake = 0.0;
     // power needed to keep servo in place when link parallel to ground
     float fight_gravity = 0.0;

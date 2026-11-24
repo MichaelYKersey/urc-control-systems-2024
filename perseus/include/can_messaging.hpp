@@ -36,6 +36,9 @@ public:
     wrist_right = 0x125,
     end_effector = 0x126,
     drive_front_left = 0x130,
+    drive_front_right = 0x131,
+    drive_back_left = 0x132,
+    drive_back_right = 0x133,
   };
 
   void set_curr_servo_addr(hal::u16 servo_addr);

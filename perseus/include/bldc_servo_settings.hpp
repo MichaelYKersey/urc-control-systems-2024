@@ -113,22 +113,53 @@ constexpr bldc_perseus::physical_servo_values
                                          .clockwise_positive = false };
 
 // Drive Steer Motor
-constexpr bldc_perseus::pid_settings drive_front_left_pos_pid_settings = {
-  .kp = 0.001,
-  .ki = 0,
-  .kd = 0
-};
+constexpr bldc_perseus::pid_settings drive_default_pid_settings = { .kp = 0.001,
+                                                                    .ki = 0,
+                                                                    .kd = 0 };
+// TODO update drive servo settings
 constexpr bldc_perseus::physical_servo_values
-  drive_front_left_physical_servo_values = {
-    .gear_ratio = 188.0f / 1.0f * 28.0f,  // 73935.4,  // 5281.1 * 28 / 2
-    .homing_limitswitch_position = 0.0f,
-    .angle_offset_from_wake = 0,
+  drive_default_physical_servo_values = {
+    .gear_ratio = 1.0f,
+    .homing_limitswitch_position = 22.5f,
     .fight_gravity = 0,
     .high_clamped_value = 0.3,
     .low_clamped_value = -0.3,
-    .homing_power = 0.1f,
+    .homing_power = 0.04f,
     .homing_switch_pressed_high = true,
     .clockwise_positive = false,
   };
+
+constexpr bldc_perseus::pid_settings drive_front_left_pos_pid_settings =
+  drive_default_pid_settings;
+constexpr bldc_perseus::physical_servo_values
+  drive_front_left_physical_servo_values = [] {
+    auto settings = drive_default_physical_servo_values;
+    settings.homing_limitswitch_position = 22.5f * 0;
+    return settings;
+  }();
+constexpr bldc_perseus::pid_settings drive_front_right_pos_pid_settings =
+  drive_default_pid_settings;
+constexpr bldc_perseus::physical_servo_values
+  drive_front_right_physical_servo_values = [] {
+    auto settings = drive_default_physical_servo_values;
+    settings.homing_limitswitch_position = 22.5f * 0;
+    return settings;
+  }();
+constexpr bldc_perseus::pid_settings drive_back_left_pos_pid_settings =
+  drive_default_pid_settings;
+constexpr bldc_perseus::physical_servo_values
+  drive_back_left_physical_servo_values = [] {
+    auto settings = drive_default_physical_servo_values;
+    settings.homing_limitswitch_position = 22.5f * 0;
+    return settings;
+  }();
+constexpr bldc_perseus::pid_settings drive_back_right_pos_pid_settings =
+  drive_default_pid_settings;
+constexpr bldc_perseus::physical_servo_values
+  drive_back_right_physical_servo_values = [] {
+    auto settings = drive_default_physical_servo_values;
+    settings.homing_limitswitch_position = 22.5f * 0;
+    return settings;
+  }();
 
 }  // namespace sjsu::perseus

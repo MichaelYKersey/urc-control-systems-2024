@@ -16,7 +16,7 @@ void application()
   hal::print(*console, "App Start\n");
   auto clock = resources::clock();
   auto can = resources::can_transceiver();
-  perseus_bldc perseus(can, clock, 0x03);
+  perseus_bldc perseus(can, clock, 0x130);
   hal::print(*console, "Motor Made\n");
 
   while (true) {

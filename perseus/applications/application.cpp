@@ -66,6 +66,10 @@ void application()
       pid_settings_position = end_effector_pid_settings;
       physical_servo_values = end_effector_physical_servo_values;
       break;
+    case can_perseus::drive_front_left:
+      pid_settings_position = drive_front_left_pos_pid_settings;
+      physical_servo_values = drive_front_left_physical_servo_values;
+      break;
     default:
       hal::print(*console, "Address does not exist. Exiting.\n");
       return;

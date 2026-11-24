@@ -244,7 +244,7 @@ private:
   physical_servo_values m_physical_servo_values;
   float m_prev_joint_position;
   float m_active_power;
-  mode m_active_mode;
+  mode m_active_mode = mode::stagnant;
 };
 
 }  // namespace sjsu::perseus

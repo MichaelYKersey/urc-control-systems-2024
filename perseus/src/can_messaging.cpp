@@ -78,8 +78,8 @@ float can_perseus::float_setter(action p_act, hal::can_message const& p_message)
                                               p_message.payload[3] };
     set_value = static_cast<float>(
                   can_util::byte_array_to_int16_big_endian(to_set_array)) /
-                100;
-    if (p_message.payload[1] == 0xFF) {
+                ((1 << 16) - 1);
+    if (p_message.payload[1]) {
       set_value *= -1;
     }
   } else {
@@ -227,6 +227,7 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     }
     case action::set_power: {
       float power = float_setter(current_action, p_message);
+      hal::print<64>(*console, "Setting power %f\n", power);
       p_bldc.set_power(power);
       break;
     }

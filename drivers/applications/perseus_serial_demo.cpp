@@ -16,11 +16,11 @@ void application()
   hal::print(*console, "App Start\n");
   auto clock = resources::clock();
   auto can = resources::can_transceiver();
-  perseus_bldc perseus(can, clock, 0x03);
+  perseus_bldc perseus(can, clock, 0x130);
   hal::print(*console, "Motor Made\n");
 
   std::array cmd_defs = {
-    drivers::serial_commands::def{
+    drivers::serial_commands::def{//NOLINT
       "power",
       [&](auto params) {
         if (params.size() != 1) {
@@ -31,7 +31,7 @@ void application()
         perseus.set_power(p1);
       },
     },
-    drivers::serial_commands::def{
+    drivers::serial_commands::def{//NOLINT
       "read_pos",
       [&](auto params) {
         if (params.size() != 0) {
@@ -40,7 +40,7 @@ void application()
         hal::print<64>(*console, "Postion:%f\n", perseus.get_position());
       },
     },
-    drivers::serial_commands::def{
+    drivers::serial_commands::def{//NOLINT
       "home",
       [&](auto params) {
         if (params.size() != 0) {
@@ -49,7 +49,7 @@ void application()
         perseus.home();
       },
     },
-    drivers::serial_commands::def{
+    drivers::serial_commands::def{//NOLINT
       "is_homing",
       [&](auto params) {
         if (params.size() != 0) {
@@ -58,7 +58,7 @@ void application()
         hal::print<64>(*console, "Is Homing::%d\n", perseus.is_homing());
       },
     },
-    drivers::serial_commands::def{
+    drivers::serial_commands::def{//NOLINT
       "set_pos_target",
       [&](auto params) {
         if (params.size() != 1) {

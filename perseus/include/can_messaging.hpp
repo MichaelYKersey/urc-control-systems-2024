@@ -34,7 +34,8 @@ public:
     elbow_servo = 0x123,
     wrist_left = 0x124,
     wrist_right = 0x125,
-    end_effector = 0x126
+    end_effector = 0x126,
+    drive_front_left = 0x130,
   };
 
   void set_curr_servo_addr(hal::u16 servo_addr);

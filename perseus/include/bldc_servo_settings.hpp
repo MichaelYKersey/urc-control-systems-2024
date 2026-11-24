@@ -112,4 +112,23 @@ constexpr bldc_perseus::physical_servo_values
                                          .homing_switch_pressed_high = false,
                                          .clockwise_positive = false };
 
+// Drive Steer Motor
+constexpr bldc_perseus::pid_settings drive_front_left_pos_pid_settings = {
+  .kp = 0.001,
+  .ki = 0,
+  .kd = 0
+};
+constexpr bldc_perseus::physical_servo_values
+  drive_front_left_physical_servo_values = {
+    .gear_ratio = 188.0f / 1.0f * 28.0f,  // 73935.4,  // 5281.1 * 28 / 2
+    .homing_limitswitch_position = 0.0f,
+    .angle_offset_from_wake = 0,
+    .fight_gravity = 0,
+    .high_clamped_value = 0.3,
+    .low_clamped_value = -0.3,
+    .homing_power = 0.1f,
+    .homing_switch_pressed_high = true,
+    .clockwise_positive = false,
+  };
+
 }  // namespace sjsu::perseus

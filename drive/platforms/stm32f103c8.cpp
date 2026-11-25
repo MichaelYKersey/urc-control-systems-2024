@@ -188,11 +188,11 @@ hal::v5::strong_ptr<hal::can_bus_manager> can_bus_manager()
 
 constexpr uint16_t front_left_steer_can_id = 0x130;
 constexpr uint16_t front_left_prop_can_id = 0x143;
-constexpr uint16_t front_right_steer_can_id = 0x132;
+constexpr uint16_t front_right_steer_can_id = 0x131;
 constexpr uint16_t front_right_prop_can_id = 0x141;
-constexpr uint16_t back_left_steer_can_id = 0x133;
+constexpr uint16_t back_left_steer_can_id = 0x132;
 constexpr uint16_t back_left_prop_can_id = 0x144;
-constexpr uint16_t back_right_steer_can_id = 0x134;
+constexpr uint16_t back_right_steer_can_id = 0x133;
 constexpr uint16_t back_right_prop_can_id = 0x142;
 constexpr swerve_module_settings front_left_settings{ .position =
                                                         vector2d(0.487, 0.340),
@@ -220,8 +220,7 @@ hal::v5::strong_ptr<steer_controller> make_steer_controller(
   auto perseus = hal::v5::make_strong_ptr<drivers::perseus_bldc>(
     driver_allocator(), can_transceiver_ref, clock_ref, p_address);
   steer_controller_perseus m(perseus, clock_ref);
-  return
-  hal::v5::make_strong_ptr<steer_controller_perseus>(driver_allocator(),
+  return hal::v5::make_strong_ptr<steer_controller_perseus>(driver_allocator(),
                                                             m);
   // auto mock_steer_controller = hal::make_strong_ptr<steer_controller_mock>(
   //   driver_allocator(), clock_ref, p_settings.turn_speed, 0);

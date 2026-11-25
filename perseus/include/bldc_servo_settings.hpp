@@ -119,7 +119,7 @@ constexpr bldc_perseus::pid_settings drive_default_pid_settings = { .kp = 0.001,
 // TODO update drive servo settings
 constexpr bldc_perseus::physical_servo_values
   drive_default_physical_servo_values = {
-    .gear_ratio = 1.0f,
+    .gear_ratio = 5281.1 * 2,
     .homing_limitswitch_position = 22.5f,
     .fight_gravity = 0,
     .high_clamped_value = 0.3,

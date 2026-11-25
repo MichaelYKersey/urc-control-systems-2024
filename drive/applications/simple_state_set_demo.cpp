@@ -18,7 +18,12 @@ void application()
   try {
     // auto swerve_modules_ptr = resources::swerve_modules();
     // auto& swerve_modules = *swerve_modules_ptr;
-    std::array swerve_modules = {resources::front_left_swerve_module()};
+    std::array swerve_modules = {
+      resources::front_left_swerve_module(),
+      // resources::front_right_swerve_module(),
+      // resources::back_left_swerve_module(),
+      // resources::back_right_swerve_module(),
+    };
     hal::print(*console, "modules defined\n");
     hal::print(*console, "starting homing!\n");
     for (size_t i = 0; i < swerve_modules.size(); i++) {

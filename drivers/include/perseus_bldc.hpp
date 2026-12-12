@@ -142,6 +142,7 @@ private:
   hal::u32 m_can_id;
   hal::can_message_finder m_reply_message_finder;
   hal::time_duration m_max_response_time;
+  hal::degrees m_last_position_reading = 0;
 
   hal::can_message send(std::array<hal::byte, 8> const& p_payload,
                         hal::byte const& length);

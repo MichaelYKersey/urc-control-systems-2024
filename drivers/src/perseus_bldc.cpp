@@ -1,4 +1,5 @@
 #include <can_util.hpp>
+#include <control_util.hpp>
 #include <cstdint>
 #include <cstdlib>
 #include <libhal-util/serial.hpp>
@@ -137,13 +138,19 @@ hal::degrees perseus_bldc::get_position()
 {
   auto message =
     send({ static_cast<hal::byte>(action::read_position_reading) }, 1);
-  return can_util::fixed_to_floating_point_32(
-           can_util::byte_array_to_int32_big_endian({ message.payload[2],
-                                                      message.payload[3],
-                                                      message.payload[4],
-                                                      message.payload[5] }),
-           message.payload[1]) *
-         360.0f;
+  hal::degrees raw_reading =
+    can_util::fixed_to_floating_point_32(
+      can_util::byte_array_to_int32_big_endian({ message.payload[2],
+                                                 message.payload[3],
+                                                 message.payload[4],
+                                                 message.payload[5] }),
+      message.payload[1]) *
+    360.0f;
+  hal::degrees reading_range =
+    std::pow(2, 32 - static_cast<hal::i8>(message.payload[5])) * 360.0f;
+  m_last_position_reading = control_util::find_closest_wrapping(
+    raw_reading, m_last_position_reading, reading_range);
+  return m_last_position_reading;
 }
 hal::rpm perseus_bldc::get_velocity()
 {

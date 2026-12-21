@@ -43,6 +43,7 @@ SOURCES
     src/adc1283_adapters.cpp
     src/clamped_servo.cpp
     src/color_sensor_opt4048.cpp
+    src/control_util.cpp
     src/h_bridge.cpp
     src/mq4.cpp
     src/nhd0420d3z.cpp

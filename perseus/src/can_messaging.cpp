@@ -251,6 +251,7 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     }
     case action::read_position_reading: {
       float read_value = position_to_rotations(p_bldc.get_actual_position());
+      hal::print<64>(*console, "Reading Position %f\n", p_bldc.get_actual_position());
       response = float_getter(current_action, read_value, 14);
       break;
     }

@@ -9,7 +9,6 @@
 #include <libhal/units.hpp>
 #include <optional>
 
-
 #include <can_util.hpp>
 #include <resource_list.hpp>
 
@@ -137,8 +136,12 @@ hal::can_message can_perseus::float_getter(action p_act,
                    static_cast<hal::byte>(fixed_pt >> 0) }
     };
   } else {
+    auto console = resources::console();
+    hal::print<64>(
+      *console, "value to be converted to fixed_point: %f\n", p_read_value);
     hal::i32 fixed_pt =
       can_util::floating_to_fixed_point_32(p_read_value, p_exponent);
+    hal::print<64>(*console, "fixed_point: 0x%x\n", fixed_pt);
     return hal::can_message{
       .id = static_cast<hal::u16>(m_self_servo_addr + 0x100),
       .length = 6,
@@ -195,6 +198,8 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     }
     // setters
     case action::set_position_target: {
+      // TODO: current behaviour is to go to closest to current position rather
+      // than target position (consider if this is desired)
       float target_position = float_setter(current_action, p_message);
       p_bldc.start_position_pid(target_position);
       hal::print<64>(*console, "Target = %f\n", target_position);
@@ -213,6 +218,7 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
       break;
     }
     case action::set_position_reading: {
+      // TODO: decide if postion is set to actual 0 or if wrapped
       float reading_position = float_setter(current_action, p_message);
 
       float new_angle_offset = p_bldc.get_actual_position() - reading_position;
@@ -245,24 +251,44 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     }
     // readers
     case action::read_position_target: {
+      hal::i8 exponent = 14;
+      if (p_message.length > 1) {
+        exponent = static_cast<hal::i8>(p_message.payload[1]);
+      }
       float read_value = position_to_rotations(p_bldc.get_target_position());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(
+        current_action, read_value, exponent);
       break;
     }
     case action::read_position_reading: {
       float read_value = position_to_rotations(p_bldc.get_actual_position());
-      hal::print<64>(*console, "Reading Position %f\n", p_bldc.get_actual_position());
-      response = float_getter(current_action, read_value, 14);
+      hal::i8 exponent = 14;
+      if (p_message.length > 1) {
+        exponent = static_cast<hal::i8>(p_message.payload[1]);
+      }
+      hal::print<64>(
+        *console, "Reading Position %f\n", p_bldc.get_actual_position());
+      response = float_getter(current_action, read_value, exponent);
       break;
     }
     case action::read_velocity_target: {
+      hal::i8 exponent = 14;
+      if (p_message.length > 1) {
+        exponent = static_cast<hal::i8>(p_message.payload[1]);
+      }
       float read_value = position_to_rotations(p_bldc.get_target_velocity());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(
+        current_action, read_value, exponent);
       break;
     }
     case action::read_velocity_reading: {
+      hal::i8 exponent = 14;
+      if (p_message.length > 1) {
+        exponent = static_cast<hal::i8>(p_message.payload[1]);
+      }
       float read_value = position_to_rotations(p_bldc.get_velocity_reading());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(
+        current_action, read_value, exponent);
       break;
     }
     case action::read_power: {

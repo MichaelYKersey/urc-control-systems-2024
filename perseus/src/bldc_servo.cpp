@@ -123,6 +123,9 @@ void bldc_perseus::home_encoder_periodic()
 
 hal::degrees bldc_perseus::read_angle()
 {
+  auto console = resources::console();
+      hal::print<64>(
+        *console, "Reading raw encoder reading: %f\n", m_encoder->read().angle);
   return (m_encoder->read().angle / m_physical_servo_values.gear_ratio);
 }
 

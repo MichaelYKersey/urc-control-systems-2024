@@ -13,6 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <bldc_servo.hpp>
+#include <cmath>
 #include <libhal-arm-mcu/dwt_counter.hpp>
 #include <libhal-arm-mcu/startup.hpp>
 #include <libhal-arm-mcu/stm32f1/can2.hpp>
@@ -210,13 +212,19 @@ static hal::v5::optional_ptr<hal::rotation_sensor> encoder_ptr;
 hal::v5::strong_ptr<hal::rotation_sensor> encoder()
 {
   if (not encoder_ptr) {
-    encoder_ptr = timer2().acquire_quadrature_encoder(
+    constexpr hal::u32 pulses_per_rotation = 1;
+    auto quadrature_encoder_ptr = timer2().acquire_quadrature_encoder(
       driver_allocator(),
       { .channel_a =
           static_cast<hal::stm32f1::timer_pins>(hal::stm32f1::timer2_pin::pa0),
         .channel_b = static_cast<hal::stm32f1::timer_pins>(
           hal::stm32f1::timer2_pin::pa1) },
-      1);
+      pulses_per_rotation);
+    encoder_ptr =
+      hal::v5::make_strong_ptr<drivers::control_util::unrolled_rotation_sensor>(
+        driver_allocator(),
+        quadrature_encoder_ptr,
+        std::powf(2, 16) * 360.0f * pulses_per_rotation);
     // returns ticks multiplied by 360 degrees
     // need to divide by ticks per rotation and gear ratio to get pure degrees
     // or linear movement

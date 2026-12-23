@@ -224,7 +224,7 @@ hal::v5::strong_ptr<hal::rotation_sensor> encoder()
       hal::v5::make_strong_ptr<drivers::control_util::unrolled_rotation_sensor>(
         driver_allocator(),
         quadrature_encoder_ptr,
-        std::powf(2, 16) * 360.0f * pulses_per_rotation);
+        std::powf(2, 16) * 360.0f / pulses_per_rotation);
     // returns ticks multiplied by 360 degrees
     // need to divide by ticks per rotation and gear ratio to get pure degrees
     // or linear movement

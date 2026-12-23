@@ -136,7 +136,7 @@ hal::degrees perseus_bldc::get_target_position()
 }
 hal::degrees perseus_bldc::get_position()
 {
-  auto console = resources::console();
+  // auto console = resources::console();
   auto message =
     send({ static_cast<hal::byte>(action::read_position_reading) }, 1);
   hal::degrees raw_reading =
@@ -147,13 +147,13 @@ hal::degrees perseus_bldc::get_position()
                                                  message.payload[5] }),
       message.payload[1]) *
     360.0f;
-  hal::print<64>(*console, "raw_reading:%f\n", raw_reading);
+  // hal::print<64>(*console, "raw_reading:%f\n", raw_reading);
   hal::degrees reading_range =
     std::powf(2, 32 - static_cast<hal::i8>(message.payload[1])) * 360.0f;
-  hal::print<64>(*console, "reading_range: %f\n", reading_range);
+  // hal::print<64>(*console, "reading_range: %f\n", reading_range);
   m_last_position_reading = control_util::find_closest_wrapping(
     raw_reading, m_last_position_reading, reading_range);
-  hal::print<64>(*console, "wrapped_reading: %f\n",m_last_position_reading);
+  // hal::print<64>(*console, "wrapped_reading: %f\n",m_last_position_reading);
   return m_last_position_reading;
 }
 hal::rpm perseus_bldc::get_velocity()
